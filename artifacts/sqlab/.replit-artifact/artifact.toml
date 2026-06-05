@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "SQLab"
+version = "1.0.0"
+id = "artifacts/sqlab"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18214
+
+[services.development]
+run = "pnpm --filter @workspace/sqlab run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sqlab", "run", "build" ]
+publicDir = "artifacts/sqlab/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18214"
+BASE_PATH = "/"

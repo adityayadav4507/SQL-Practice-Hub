@@ -3,13 +3,17 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SQLab - SQL Practice Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: questions
+    description: SQL practice questions
+  - name: stats
+    description: Progress statistics
 paths:
   /healthz:
     get:
@@ -24,6 +28,155 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /questions:
+    get:
+      operationId: listQuestions
+      tags: [questions]
+      summary: List all questions
+      description: Returns all SQL questions with their locked/unlocked/solved status
+      responses:
+        "200":
+          description: List of questions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuestionSummary"
+
+  /questions/{id}:
+    get:
+      operationId: getQuestion
+      tags: [questions]
+      summary: Get question details
+      description: Returns full question details including schema and sample data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Question detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Question is locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /questions/{id}/run:
+    post:
+      operationId: runQuery
+      tags: [questions]
+      summary: Run a SQL query (preview, not graded)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryInput"
+      responses:
+        "200":
+          description: Query execution result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueryResult"
+        "403":
+          description: Question is locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /questions/{id}/submit:
+    post:
+      operationId: submitQuery
+      tags: [questions]
+      summary: Submit a SQL query for grading
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueryInput"
+      responses:
+        "200":
+          description: Submission result with correctness check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmitResult"
+        "403":
+          description: Question is locked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Get overall progress statistics
+      responses:
+        "200":
+          description: Progress statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /stats/reset:
+    post:
+      operationId: resetProgress
+      tags: [stats]
+      summary: Reset all progress
+      responses:
+        "200":
+          description: Progress reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +187,149 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    QuestionSummary:
+      type: object
+      required: [id, orderNum, title, difficulty, topic, status]
+      properties:
+        id:
+          type: integer
+        orderNum:
+          type: integer
+        title:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        topic:
+          type: string
+        status:
+          type: string
+          enum: [locked, unlocked, solved]
+        attempts:
+          type: integer
+
+    TableColumn:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+
+    TableSchema:
+      type: object
+      required: [tableName, columns, rows]
+      properties:
+        tableName:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: "#/components/schemas/TableColumn"
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+
+    QuestionDetail:
+      type: object
+      required: [id, orderNum, title, difficulty, topic, status, description, tables, hint]
+      properties:
+        id:
+          type: integer
+        orderNum:
+          type: integer
+        title:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        topic:
+          type: string
+        status:
+          type: string
+          enum: [locked, unlocked, solved]
+        description:
+          type: string
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/TableSchema"
+        hint:
+          type: ["string", "null"]
+        attempts:
+          type: integer
+        solvedAt:
+          type: ["string", "null"]
+
+    QueryInput:
+      type: object
+      required: [sql]
+      properties:
+        sql:
+          type: string
+
+    QueryResult:
+      type: object
+      required: [success, columns, rows]
+      properties:
+        success:
+          type: boolean
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        error:
+          type: ["string", "null"]
+        rowCount:
+          type: integer
+
+    SubmitResult:
+      type: object
+      required: [correct, message, userResult, expectedResult]
+      properties:
+        correct:
+          type: boolean
+        message:
+          type: string
+        userResult:
+          $ref: "#/components/schemas/QueryResult"
+        expectedResult:
+          $ref: "#/components/schemas/QueryResult"
+
+    Stats:
+      type: object
+      required: [total, solved, easyTotal, easySolved, mediumTotal, mediumSolved, hardTotal, hardSolved]
+      properties:
+        total:
+          type: integer
+        solved:
+          type: integer
+        easyTotal:
+          type: integer
+        easySolved:
+          type: integer
+        mediumTotal:
+          type: integer
+        mediumSolved:
+          type: integer
+        hardTotal:
+          type: integer
+        hardSolved:
+          type: integer

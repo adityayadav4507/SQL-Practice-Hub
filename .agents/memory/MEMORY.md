@@ -1,0 +1,1 @@
+- [SQLab architecture](sqlab-arch.md) — SQL sandbox uses per-question pg schemas (q1..q50); pool from @workspace/db, not raw pg import in api-server.
